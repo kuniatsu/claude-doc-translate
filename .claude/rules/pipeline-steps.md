@@ -11,6 +11,7 @@ PDF内の画像をMermaid記法に変換してはならない。精度が低く�
 
 STEP一覧表示の前に以下の事前チェックを実施し、問題があれば作業を開始せずユーザーに案内すること:
 - `script/config.json` が存在し、`GCP_API_KEY` が設定されているか
+  - `script/config.json` が存在しない場合: `script/config.example.json` をコピーして自動作成し、ユーザーに `GCP_API_KEY` の入力を案内する
 - プロジェクトルートにPDFファイルが存在するか
 
 ---

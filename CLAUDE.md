@@ -30,8 +30,9 @@
 
 `script/config.json` を読み込み、`GCP_API_KEY` が設定されているか確認する。
 
-- 未設定の場合: ユーザーに案内して処理を中断
-  > `script/config.json` に `{"GCP_API_KEY": "発行したキー"}` を保存してください。
+- ファイルが存在しない場合: `script/config.example.json` をコピーして `script/config.json` を自動作成する
+- `GCP_API_KEY` が空の場合: ユーザーに案内して処理を中断
+  > `script/config.json` の `GCP_API_KEY` に発行したキーを設定してください。
 
 ### 2. 翻訳対象PDFの確認
 
