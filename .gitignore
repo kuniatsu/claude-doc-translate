@@ -1,0 +1,25 @@
+# 成果物（実行ごとに再生成される）
+01_japanese_formatted.md
+02_vietnamese.md
+ocr_data.json
+review_data.js
+review_results.json
+
+# 画像ディレクトリ（実行ごとに再生成される）
+images/
+images_ocr/
+images_ocr_inpaint/
+images_ocr_translate/
+images_vn/
+
+# 翻訳対象PDF（利用者が自分で配置する）
+*.pdf
+
+# APIキー（機密情報）
+script/config.json
+
+# Feedback（開発用メモ）
+Feedback.md
+
+# OS
+.DS_Store
