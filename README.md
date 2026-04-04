@@ -17,8 +17,8 @@ Python + GCP Vision API + Claude Code で全工程を実行する。
 ### 1. リポジトリ取得
 
 ```bash
-git clone <リポジトリURL>
-cd pdfTranslation10
+git clone git@github.com:kuniatsu/claude-doc-translate.git
+cd claude-doc-translate
 ```
 
 ### 2. 環境構築
@@ -43,9 +43,15 @@ brew install poppler    # macOS
    {"GCP_API_KEY": "AIzaSy..."}
    ```
 
-### 4. 実行
+### 4. 翻訳対象PDFを配置
 
-翻訳対象のPDFをプロジェクトフォルダ直下に配置し、以下を実行:
+翻訳したい日本語PDFをプロジェクトフォルダ直下にコピーする。
+
+```bash
+cp /path/to/翻訳したい文書.pdf .
+```
+
+### 5. Claude Codeで実行
 
 Cursorを立ち上げてプロジェクトファイルを開く
 
@@ -68,7 +74,17 @@ claude --dangerously-skip-permissions
 プロジェクトファイル内のPDFを翻訳してください。
 ```
 
-### 5. 人間レビュー後の修正
+### 6. 成果物の確認
+
+翻訳が完了すると以下が生成される:
+
+- `02_vietnamese.md` — ベトナム語Markdown
+- `images_vn/` — 翻訳済み画像
+- `review.html` — ブラウザで開いて翻訳品質をレビュー
+
+### 7. 人間レビュー後の修正
+
+review.htmlで問題を発見した場合、JSONを保存してClaudeに修正を依頼する:
 
 ```
 @review_results.json を作成しました。指摘に従って修正お願いします。
