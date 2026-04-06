@@ -53,6 +53,7 @@ def generate_data(rows):
             'margin_excess': flags.get('margin_excess', False),
             'multi_mixed': flags.get('multi_mixed', False),
             'ocr_error': flags.get('ocr_error', False),
+            'translation_error': flags.get('translation_error', False),
             'other': r.get('other', ''),
             'b64': b64_crop,
             'b64_inpaint': b64_inpaint,
@@ -153,6 +154,11 @@ td.ocr-col input {
 }
 td.ocr-col .readonly { cursor: default; }
 td.trans-col { font-size: 11px; max-width: 160px; word-break: break-all; color: #7ec8e3; }
+td.trans-col input {
+  width: 100%; background: #1b2d1b; color: #7ec8e3; border: 1px solid #e94560;
+  padding: 3px 5px; border-radius: 3px; font-size: 11px;
+}
+td.trans-col .readonly { cursor: default; }
 td.btn-col { text-align: center; }
 td.btn-col button {
   background: #333; color: #999; border: 1px solid #555;
@@ -220,7 +226,7 @@ td.btn-col button.active { background: #e94560; color: #fff; border-color: #e945
   <th>範囲<br>不足</th><th>余白<br>過剰</th><th>複数<br>混在</th><th>OCR<br>誤り</th>
   <th>その他</th><th>OCR読み取り</th>
   <th>インペイント</th><th>翻訳版</th>
-  <th>翻訳文言</th>
+  <th>翻訳<br>誤り</th><th>翻訳文言</th>
 </tr></thead>
 <tbody id="tbody"></tbody>
 </table>
@@ -251,9 +257,13 @@ function init() {
       state[r.id] = {
         range_short: false, margin_excess: false,
         multi_mixed: false, ocr_error: false,
+        translation_error: false,
         other: '', unnecessary: false,
-        ocr_text_edit: '',
+        ocr_text_edit: '', translation_edit: '',
       };
+    } else {
+      if (!('translation_error' in state[r.id])) state[r.id].translation_error = false;
+      if (!('translation_edit' in state[r.id])) state[r.id].translation_edit = '';
     }
   });
   const names = [...new Set(ROWS.map(r => r.image_name))];
@@ -267,7 +277,7 @@ function renderTable() {
   tbody.innerHTML = '';
   ROWS.forEach((r, idx) => {
     const s = state[r.id] || {};
-    const flagged = s.range_short || s.margin_excess || s.multi_mixed || s.ocr_error;
+    const flagged = s.range_short || s.margin_excess || s.multi_mixed || s.ocr_error || s.translation_error;
     const unnecessary = s.unnecessary;
     const tr = document.createElement('tr');
     tr.id = 'row-' + r.id; tr.dataset.idx = idx;
@@ -279,6 +289,10 @@ function renderTable() {
     const ocrDisplay = s.ocr_error
       ? `<input type="text" value="${escHtml(s.ocr_text_edit || r.ocr_text)}" onchange="onOcrEdit('${r.id}',this)">`
       : `<span class="readonly">${escHtml(r.ocr_text)}</span>`;
+
+    const transDisplay = s.translation_error
+      ? `<input type="text" value="${escHtml(s.translation_edit || r.translation)}" onchange="onTransEdit('${r.id}',this)">`
+      : `<span class="readonly">${escHtml(r.translation)}</span>`;
 
     const imgTag = (src, id) => src
       ? `<img src="${src}" alt="${id}" onclick="openPopup(event,${idx})">`
@@ -297,7 +311,8 @@ function renderTable() {
       <td class="ocr-col">${ocrDisplay}</td>
       <td class="crop-col">${imgTag(r.b64_inpaint, r.id)}</td>
       <td class="crop-col">${imgTag(r.b64_translate, r.id)}</td>
-      <td class="trans-col">${escHtml(r.translation)}</td>
+      <td class="cb-col"><input type="checkbox" ${s.translation_error?'checked':''} onchange="onTransErrorCb('${r.id}',this)"></td>
+      <td class="trans-col">${transDisplay}</td>
     `;
     tbody.appendChild(tr);
   });
@@ -341,6 +356,29 @@ function onOcrEdit(id, el) {
   save();
 }
 
+function onTransErrorCb(id, el) {
+  if (!state[id]) state[id] = {};
+  state[id].translation_error = el.checked;
+  updateRowClass(id);
+  const tr = document.getElementById('row-' + id);
+  const idx = parseInt(tr.dataset.idx);
+  const r = ROWS[idx];
+  const s = state[id];
+  const transTd = tr.querySelector('.trans-col');
+  if (el.checked) {
+    transTd.innerHTML = `<input type="text" value="${escHtml(s.translation_edit || r.translation)}" onchange="onTransEdit('${id}',this)">`;
+  } else {
+    transTd.innerHTML = `<span class="readonly">${escHtml(r.translation)}</span>`;
+  }
+  save();
+}
+
+function onTransEdit(id, el) {
+  if (!state[id]) state[id] = {};
+  state[id].translation_edit = el.value;
+  save();
+}
+
 function onOther(id, el) {
   if (!state[id]) state[id] = {};
   state[id].other = el.value; save();
@@ -357,13 +395,13 @@ function onUnnecessary(id, btn) {
 function updateRowClass(id) {
   const s = state[id] || {};
   const tr = document.getElementById('row-' + id);
-  if (s.range_short || s.margin_excess || s.multi_mixed || s.ocr_error) tr.classList.add('flagged');
+  if (s.range_short || s.margin_excess || s.multi_mixed || s.ocr_error || s.translation_error) tr.classList.add('flagged');
   else tr.classList.remove('flagged');
 }
 
 function updateStats() {
   const total = ROWS.length;
-  const flagged = ROWS.filter(r => { const s = state[r.id]; return s && (s.range_short || s.margin_excess || s.multi_mixed || s.ocr_error); }).length;
+  const flagged = ROWS.filter(r => { const s = state[r.id]; return s && (s.range_short || s.margin_excess || s.multi_mixed || s.ocr_error || s.translation_error); }).length;
   const unnecessary = ROWS.filter(r => state[r.id]?.unnecessary).length;
   document.getElementById('stats').textContent = `全${total}件 | OK: ${total-flagged-unnecessary} | 要対応: ${flagged} | 不要: ${unnecessary}`;
 }
@@ -375,7 +413,7 @@ function applyFilters() {
   const se = document.getElementById('filter-search').value.toLowerCase();
   document.querySelectorAll('#tbody tr').forEach(tr => {
     const id = tr.id.replace('row-',''); const s = state[id] || {};
-    const fl = s.range_short || s.margin_excess || s.multi_mixed || s.ocr_error;
+    const fl = s.range_short || s.margin_excess || s.multi_mixed || s.ocr_error || s.translation_error;
     let show = true;
     if (fo && !fl) show = false;
     if (hu && s.unnecessary) show = false;
@@ -422,7 +460,9 @@ function downloadJSON() {
       image_name: r.image_name,
       range_short: !!s.range_short, margin_excess: !!s.margin_excess,
       multi_mixed: !!s.multi_mixed, ocr_error: !!s.ocr_error,
+      translation_error: !!s.translation_error,
       ocr_text_edit: s.ocr_text_edit || '',
+      translation_edit: s.translation_edit || '',
       other: s.other || '', unnecessary: !!s.unnecessary,
       ocr_text: r.ocr_text, translation: r.translation,
     };
