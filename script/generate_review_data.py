@@ -9,7 +9,6 @@ review.html は固定、review_data.js だけを毎回再生成する。
 """
 
 import json
-import base64
 import sys
 from pathlib import Path
 
@@ -22,14 +21,6 @@ OUT_DATA = PROJECT_DIR / 'review_data.js'
 OUT_HTML = PROJECT_DIR / 'review.html'
 
 
-def embed_b64(dir_path, filename):
-    img_path = dir_path / filename
-    if not img_path.exists():
-        return ''
-    with open(img_path, 'rb') as f:
-        return f'data:image/png;base64,{base64.b64encode(f.read()).decode()}'
-
-
 def generate_data(rows):
     crop_rows = []
     for r in rows:
@@ -37,11 +28,11 @@ def generate_data(rows):
         crop_id = extract_crop_id(crop)
         if crop_id is None:
             continue
-        b64_crop = embed_b64(CROPS_DIR, f'{crop_id}.png')
-        if not b64_crop:
+        crop_path = CROPS_DIR / f'{crop_id}.png'
+        if not crop_path.exists():
             continue
-        b64_inpaint = embed_b64(INPAINT_DIR, f'{crop_id}.png')
-        b64_translate = embed_b64(TRANSLATE_DIR, f'{crop_id}.png')
+        inpaint_path = INPAINT_DIR / f'{crop_id}.png'
+        translate_path = TRANSLATE_DIR / f'{crop_id}.png'
         flags = r.get('flags', {})
         bbox = r.get('bbox', {})
         crop_rows.append({
@@ -55,9 +46,9 @@ def generate_data(rows):
             'ocr_error': flags.get('ocr_error', False),
             'translation_error': flags.get('translation_error', False),
             'other': r.get('other', ''),
-            'b64': b64_crop,
-            'b64_inpaint': b64_inpaint,
-            'b64_translate': b64_translate,
+            'src_crop': f'images_ocr/{crop_id}.png',
+            'src_inpaint': f'images_ocr_inpaint/{crop_id}.png' if inpaint_path.exists() else '',
+            'src_translate': f'images_ocr_translate/{crop_id}.png' if translate_path.exists() else '',
             'x': bbox.get('x', 0), 'y': bbox.get('y', 0),
             'w': bbox.get('w', 0), 'h': bbox.get('h', 0),
         })
@@ -295,22 +286,22 @@ function renderTable() {
       : `<span class="readonly">${escHtml(r.translation)}</span>`;
 
     const imgTag = (src, id) => src
-      ? `<img src="${src}" alt="${id}" onclick="openPopup(event,${idx})">`
+      ? `<img src="${src}" alt="${id}" loading="lazy" onclick="openPopup(event,${idx})">`
       : `<span class="no-img">-</span>`;
 
     tr.innerHTML = `
       <td class="id-col">${r.id}</td>
       <td class="btn-col"><button class="${unnecessary?'active':''}" onclick="onUnnecessary('${r.id}',this)">不要</button></td>
       <td class="img-name">${r.image_name}</td>
-      <td class="crop-col">${imgTag(r.b64, r.id)}</td>
+      <td class="crop-col">${imgTag(r.src_crop, r.id)}</td>
       <td class="cb-col"><input type="checkbox" ${s.range_short?'checked':''} onchange="onCb('${r.id}','range_short',this)"></td>
       <td class="cb-col"><input type="checkbox" ${s.margin_excess?'checked':''} onchange="onCb('${r.id}','margin_excess',this)"></td>
       <td class="cb-col"><input type="checkbox" ${s.multi_mixed?'checked':''} onchange="onCb('${r.id}','multi_mixed',this)"></td>
       <td class="cb-col"><input type="checkbox" ${s.ocr_error?'checked':''} onchange="onOcrErrorCb('${r.id}',this)"></td>
       <td class="other-col"><input type="text" value="${escHtml(s.other||'')}" onchange="onOther('${r.id}',this)" placeholder="メモ..."></td>
       <td class="ocr-col">${ocrDisplay}</td>
-      <td class="crop-col">${imgTag(r.b64_inpaint, r.id)}</td>
-      <td class="crop-col">${imgTag(r.b64_translate, r.id)}</td>
+      <td class="crop-col">${imgTag(r.src_inpaint, r.id)}</td>
+      <td class="crop-col">${imgTag(r.src_translate, r.id)}</td>
       <td class="cb-col"><input type="checkbox" ${s.translation_error?'checked':''} onchange="onTransErrorCb('${r.id}',this)"></td>
       <td class="trans-col">${transDisplay}</td>
     `;
@@ -426,7 +417,7 @@ function applyFilters() {
 function openPopup(ev, idx) { ev.stopPropagation(); popupIndex = idx; showPopup(); }
 function showPopup() {
   const r = ROWS[popupIndex]; if (!r) return;
-  document.getElementById('popup-img').src = r.b64;
+  document.getElementById('popup-img').src = r.src_crop;
   document.getElementById('popup-info').innerHTML =
     `<b>ID: ${r.id}</b> | ${escHtml(r.image_name)} | ${escHtml(r.ocr_text.substring(0,80))}`;
   document.getElementById('overlay').classList.add('active');
@@ -504,8 +495,8 @@ def main():
     else:
         print(f'review.html は既に存在（--force で上書き）')
 
-    inpaint_count = sum(1 for r in crop_rows if r['b64_inpaint'])
-    translate_count = sum(1 for r in crop_rows if r['b64_translate'])
+    inpaint_count = sum(1 for r in crop_rows if r['src_inpaint'])
+    translate_count = sum(1 for r in crop_rows if r['src_translate'])
     print(f'  クロップ: {len(crop_rows)} | インペイント: {inpaint_count} | 翻訳版: {translate_count}')
     print(f'  open "{OUT_HTML}"')
 
