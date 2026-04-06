@@ -66,7 +66,8 @@ def next_id(rows):
 def make_row(id, image_name, crop='', ocr_text='', translation='',
              conf=0, x=0, y=0, w=0, h=0, font_size_px=0,
              range_short=False, margin_excess=False,
-             multi_mixed=False, ocr_error=False, other=''):
+             multi_mixed=False, ocr_error=False,
+             translation_error=False, other=''):
     """行 dict を生成する。"""
     return {
         'id': id,
@@ -77,6 +78,7 @@ def make_row(id, image_name, crop='', ocr_text='', translation='',
             'margin_excess': margin_excess,
             'multi_mixed': multi_mixed,
             'ocr_error': ocr_error,
+            'translation_error': translation_error,
         },
         'other': other,
         'ocr_text': ocr_text,

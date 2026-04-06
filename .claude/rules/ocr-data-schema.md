@@ -16,7 +16,8 @@
         "range_short": false,
         "margin_excess": false,
         "multi_mixed": false,
-        "ocr_error": false
+        "ocr_error": false,
+        "translation_error": false
       },
       "other": "",
       "ocr_text": "エンドユーザ",
@@ -41,8 +42,10 @@ review.html の「保存(JSON)」ボタンが出力するファイル。
     "margin_excess": false,
     "multi_mixed": true,
     "ocr_error": false,
+    "translation_error": false,
     "other": "",
     "translation": "Dịch vụ bên ngoài",
+    "translation_edit": "",
     "ocr_text": "外部サービス"
   },
   "158": {
@@ -50,8 +53,10 @@ review.html の「保存(JSON)」ボタンが出力するファイル。
     "margin_excess": true,
     "ocr_error": true,
     "multi_mixed": false,
+    "translation_error": true,
     "other": "",
     "translation": "[Access Token hợp lệ]",
+    "translation_edit": "[Access Token hợp lệ - sửa]",
     "ocr_text": "[Access Token正常]"
   }
 }
@@ -60,3 +65,4 @@ review.html の「保存(JSON)」ボタンが出力するファイル。
 - キーは文字列化された ID（`"42"` など）
 - `split_multi_crops.py` は `multi_mixed: true` の行のみ処理する
 - `apply_review.py` は全フィールドを `ocr_data.json` に書き戻す
+- `apply_translation_fix.py` は `translation_error: true` かつ `translation_edit` が非空の行を処理し、翻訳版クロップと images_vn を再生成する

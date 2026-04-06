@@ -40,11 +40,17 @@ def main():
         row['flags']['margin_excess'] = bool(r.get('margin_excess'))
         row['flags']['multi_mixed'] = bool(r.get('multi_mixed'))
         row['flags']['ocr_error'] = bool(r.get('ocr_error'))
+        row['flags']['translation_error'] = bool(r.get('translation_error'))
 
         # OCR読み取り修正
         ocr_edit = r.get('ocr_text_edit', '')
         if ocr_edit and r.get('ocr_error'):
             row['ocr_text'] = ocr_edit
+
+        # 翻訳文言修正
+        trans_edit = r.get('translation_edit', '')
+        if trans_edit and r.get('translation_error'):
+            row['translation'] = trans_edit
 
         # その他列
         other = r.get('other', '')
